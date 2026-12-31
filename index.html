@@ -862,12 +862,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
       function titleCaseStoreName(name) {
         const accents = {
           agustin: "Agustín", ambala: "Ambalá", ancon: "Ancón", apicala: "Apicalá",
-          asis: "Asís", belen: "Belén", caguan: "Caguán", garzon: "Garzón",
-          ibague: "Ibagué", jordan: "Jordán", lerida: "Lérida", libano: "Líbano",
-          paujil: "Paujíl", purificacion: "Purificación", samana: "Samaná",
-          simon: "Simón", timana: "Timaná", villagarzon: "Villagarzón"
+          aerea: "Aérea", asis: "Asís", barbara: "Bárbara", belen: "Belén",
+          bolivar: "Bolívar", caguan: "Caguán", camellon: "Camellón", candido: "Cándido",
+          galeria: "Galería", gaitan: "Gaitán", garzon: "Garzón", hipodromo: "Hipódromo",
+          ibague: "Ibagué", jardin: "Jardín", jordan: "Jordán", lerida: "Lérida",
+          libano: "Líbano", panoptico: "Panóptico", paujil: "Paujíl", penon: "Peñón",
+          purificacion: "Purificación", samana: "Samaná", satelite: "Satélite",
+          simon: "Simón", sofia: "Sofía", timana: "Timaná", villagarzon: "Villagarzón"
         };
-        const lowercaseParticles = new Set(["de", "del", "la", "las", "los", "el", "y"]);
+        const lowercaseParticles = new Set(["de", "del", "y"]);
         const romanNumerals = new Set(["ii", "iii", "iv", "vi"]);
         return name.toLocaleLowerCase("es").replace(/(^|[\s-])([^\s-]+)/g, function (_, separator, word) {
           if (/\d/.test(word)) return separator + word.toLocaleUpperCase("es");
@@ -904,6 +907,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         ["Ibagué Cl 60 Ambala", "Ibagué Calle 60 Ambalá"],
         ["Ibagué Ambala Alta", "Ibagué Ambalá Alta"],
         ["Ibagué Jordan Cr 5", "Ibagué Jordán Carrera 5"],
+        ["Ibagué Gaitana", "Ibagué Gaitán"],
         ["Ibagué Cra 5", "Ibagué Carrera 5"],
         ["Girardot Cra 10", "Girardot Carrera 10"]
       ].map(function (entry) { return [normalize(entry[0]), entry[1]]; }));
