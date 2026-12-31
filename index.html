@@ -751,10 +751,11 @@ svg.leaflet-image-layer.leaflet-interactive path {
     .detail p { margin: 4px 0; font-size: .79rem; overflow-wrap: anywhere; }
     .detail a { display: inline-block; margin-top: 7px; font-size: .82rem; font-weight: 650; }
     .leaflet-marker-icon.store-icon { background: transparent !important; border: 0 !important; box-shadow: none !important; }
-    .store-marker { display: block; width: 18px; height: 18px; box-sizing: border-box; border: 2px solid #520014; border-radius: 50%; background: #DE1535; box-shadow: 0 0 0 2px var(--group-color), 0 2px 6px rgba(0,0,0,.8); }
-    .store-marker.selected { width: 22px; height: 22px; border-width: 2px; box-shadow: 0 0 0 3px #202124, 0 0 0 5px var(--group-color), 0 2px 7px rgba(0,0,0,.85); }
-    .legend .marker-legend { background: #DE1535 !important; border: 2px solid #520014; box-shadow: 0 0 0 2px var(--group-color); }
-    .legend-note { margin: 0 0 8px; color: var(--muted); font-size: .72rem; }
+    .store-marker { display: block; box-sizing: border-box; border: 1.5px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.65); }
+    .store-marker.circle { border-radius: 50%; }
+    .store-marker.square { border-radius: 1px; }
+    .store-marker.selected { border: 2px solid #202124; box-shadow: 0 0 0 2px #fff, 0 1px 5px rgba(0,0,0,.8); }
+    .legend .marker-legend { border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.2); }
     .municipality-label { color: #202124; font-size: 11px; font-weight: 700; white-space: nowrap; text-align: center; text-shadow: -1px -1px 1px #fff, 1px -1px 1px #fff, -1px 1px 1px #fff, 1px 1px 1px #fff, 0 0 4px #fff; }
     .leaflet-div-icon.municipality-label { background: transparent; border: 0; }
     @media (max-width: 760px) {
@@ -791,7 +792,6 @@ svg.leaflet-image-layer.leaflet-interactive path {
       </section>
       <section class="legend" aria-label="Leyenda del mapa">
         <h2>Leyenda</h2>
-        <p class="legend-note">Punto rojo; aro de color identifica el subgrupo.</p>
         <div id="legend-items" class="legend-items"></div>
       </section>
       <section class="store-list" aria-label="Lista de tiendas">
@@ -861,6 +861,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
       });
 
       const map = L.map("map", { zoomControl: true, maxZoom: 19, scrollWheelZoom: true }).setView([3.5, -75], 7);
+      const storeBounds = L.latLngBounds(shops.map(function (shop) { return [shop.lat, shop.lon]; }));
+      function fitAllStores() {
+        map.fitBounds(storeBounds, { padding: [10, 10], maxZoom: 8 });
+      }
       const renderer = L.svg().addTo(map);
       const svg = map.getPanes().overlayPane.querySelector("svg");
       hatchDefs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
@@ -948,11 +952,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
       }
       function shopIcon(shop, selected) {
         const group = groupForShop(shop);
+        const zoom = map.getZoom();
+        const baseSize = zoom <= 8 ? 8 : (zoom <= 12 ? 12 : 16);
+        const size = baseSize + (selected ? 6 : 0);
+        const shapeClass = group.shape === "circle" ? "circle" : "square";
         return L.divIcon({
           className: "store-icon",
-          html: '<span class="store-marker' + (selected ? " selected" : "") + '" style="--group-color:' + group.color + '"></span>',
-          iconSize: selected ? [26, 26] : [22, 22],
-          iconAnchor: selected ? [13, 13] : [11, 11]
+          html: '<span class="store-marker ' + shapeClass + (selected ? " selected" : "") + '" style="width:' + size + "px;height:" + size + "px;background-color:" + group.color + '"></span>',
+          iconSize: [size, size],
+          iconAnchor: [size / 2, size / 2]
         });
       }
       function drawMarkers() {
@@ -995,7 +1003,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
           container.appendChild(button);
           const item = document.createElement("div");
           item.className = "legend-item";
-          item.innerHTML = '<span class="shape marker-legend circle" style="--group-color:' + group.color + ';color:' + group.color + '" aria-hidden="true"></span><span>' + group.id + "</span>";
+          item.innerHTML = '<span class="shape marker-legend ' + group.shape + '" style="background:' + group.color + ';color:' + group.color + '" aria-hidden="true"></span><span>' + group.id + "</span>";
           legend.appendChild(item);
         });
         const shared = document.createElement("div");
@@ -1077,9 +1085,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
         selectedId = null;
         renderDetail(null);
         render();
-        if (shops.length) map.fitBounds(L.latLngBounds(shops.map(function (shop) { return [shop.lat, shop.lon]; })), { padding: [22, 22] });
+        if (shops.length) fitAllStores();
       });
       map.on("zoomend", function () {
+        drawMarkers();
         polygons.setStyle(municipalityStyle);
         updateLabels();
       });
@@ -1089,7 +1098,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         return shop;
       });
       if (parsedStores.length) {
-        map.fitBounds(L.latLngBounds(parsedStores.map(function (shop) { return [shop.lat, shop.lon]; })), { padding: [22, 22] });
+        fitAllStores();
       } else {
         map.setView([3.5, -75], 7);
       }
