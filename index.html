@@ -710,12 +710,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
     }
     * { box-sizing: border-box; }
     body { margin: 0; min-width: 320px; }
-    header { padding: 16px 22px 13px; border-bottom: 1px solid var(--border); }
+    header { padding: 16px 22px 13px; color: #fff; background: #DE1535; }
     h1 { margin: 0; font-size: clamp(1.12rem, 2vw, 1.5rem); line-height: 1.25; }
-    header p { margin: 4px 0 0; color: var(--muted); font-size: .9rem; }
+    header p { margin: 4px 0 0; color: rgba(255,255,255,.9); font-size: .9rem; }
     a { color: var(--brand); }
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; height: calc(100vh - 76px); min-height: 520px; }
-    #map { min-width: 0; height: 100%; background: #e9edf0; }
+    .map-column { display: flex; min-width: 0; min-height: 0; flex-direction: column; }
+    #map { min-width: 0; min-height: 0; flex: 1; background: #e9edf0; }
     aside { min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--border); overflow: hidden; }
     .controls { padding: 14px; border-bottom: 1px solid var(--border); }
     .search-label { display: block; margin-bottom: 5px; font-size: .86rem; font-weight: 650; }
@@ -747,7 +748,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     .row-meta { margin: 3px 0 0 18px; color: var(--muted); font-size: .75rem; }
     #empty-list { padding: 18px 14px; color: var(--muted); font-size: .86rem; }
     .detail { padding: 12px 14px; border-top: 1px solid var(--border); background: #fafafa; }
+    .detail[hidden] { display: none; }
+    .detail-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
     .detail h2 { margin: 0 0 8px; font-size: .92rem; }
+    .detail-close { min-width: 34px; min-height: 34px; padding: 4px 10px; color: #202124; background: #fff; border: 1px solid #aeb2b8; border-radius: 6px; }
     .detail p { margin: 4px 0; font-size: .79rem; overflow-wrap: anywhere; }
     .detail a { display: inline-block; margin-top: 7px; font-size: .82rem; font-weight: 650; }
     .leaflet-marker-icon.store-icon { background: transparent !important; border: 0 !important; box-shadow: none !important; }
@@ -758,14 +762,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
     .legend .marker-legend { border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.2); }
     .municipality-label { color: #202124; font-size: 11px; font-weight: 700; white-space: nowrap; text-align: center; text-shadow: -1px -1px 1px #fff, 1px -1px 1px #fff, -1px 1px 1px #fff, 1px 1px 1px #fff, 0 0 4px #fff; }
     .leaflet-div-icon.municipality-label { background: transparent; border: 0; }
-    @media (max-width: 760px) {
+    @media (max-width: 899px) {
       header { padding: 12px 14px; }
       .layout { display: flex; height: auto; min-height: 0; flex-direction: column; }
+      .map-column { display: contents; }
       #map { height: 46vh; min-height: 340px; flex: 0 0 46vh; }
       aside { overflow: visible; border-left: 0; }
       .controls, .legend { padding-left: 14px; padding-right: 14px; }
       .store-list { max-height: 50vh; overflow: auto; }
-      .detail { order: 3; }
+      .detail { order: 0; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; }
@@ -778,7 +783,16 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <p>166 tiendas en 64 municipios</p>
   </header>
   <main class="layout">
-    <div id="map" role="region" aria-label="Mapa interactivo de tiendas D1 y municipios"></div>
+    <div class="map-column">
+      <div id="map" role="region" aria-label="Mapa interactivo de tiendas D1 y municipios"></div>
+      <section id="detail" class="detail" aria-live="polite" hidden>
+        <div class="detail-header">
+          <h2 id="detail-title">Ficha de tienda</h2>
+          <button id="detail-close" class="detail-close" type="button" aria-label="Cerrar ficha de tienda">Cerrar</button>
+        </div>
+        <div id="detail-content"></div>
+      </section>
+    </div>
     <aside aria-label="Filtros, leyenda y lista de tiendas">
       <section class="controls" aria-label="Buscar y filtrar tiendas">
         <label class="search-label" for="search">Buscar tienda</label>
@@ -798,10 +812,6 @@ svg.leaflet-image-layer.leaflet-interactive path {
         <h2 id="list-heading" class="list-heading">Tiendas</h2>
         <ul id="stores"></ul>
         <p id="empty-list" hidden>No hay tiendas que coincidan con la búsqueda.</p>
-      </section>
-      <section id="detail" class="detail" aria-live="polite">
-        <h2>Ficha de tienda</h2>
-        <p>Selecciona un marcador o una tienda de la lista para ver sus datos.</p>
       </section>
     </aside>
   </main>
@@ -849,6 +859,24 @@ svg.leaflet-image-layer.leaflet-interactive path {
           return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[character];
         });
       }
+      function titleCaseStoreName(name) {
+        const accents = {
+          agustin: "Agustín", ancon: "Ancón", belen: "Belén", caguan: "Caguán",
+          garzon: "Garzón", ibague: "Ibagué", paujil: "Paujíl", samana: "Samaná",
+          simon: "Simón", timana: "Timaná", villagarzon: "Villagarzón"
+        };
+        return name.toLocaleLowerCase("es").replace(/(^|[\s-])([^\s-]+)/g, function (_, separator, word) {
+          if (/\d/.test(word)) return separator + word.toLocaleUpperCase("es");
+          const normalized = normalize(word);
+          const accented = accents[normalized];
+          return separator + (accented || word.charAt(0).toLocaleUpperCase("es") + word.slice(1));
+        });
+      }
+      function cleanedStoreName(name) {
+        let cleaned = String(name).replace(/^\s*D1\s+/i, "");
+        cleaned = cleaned.replace(/^\s*(?:TOLIMA|TOL|HUILA|CAQ|CALD)\s+/i, "").trim();
+        return cleaned ? titleCaseStoreName(cleaned) : name;
+      }
       function groupForShop(shop) { return byGroup.get(shop.subgrupo); }
       function visibleShops() {
         return shops.filter(function (shop) {
@@ -857,7 +885,17 @@ svg.leaflet-image-layer.leaflet-interactive path {
       }
       shops.forEach(function (shop, index) {
         shop.id = String(index);
-        shop.searchText = normalize([shop.nombre, shop.municipio, shop.codigo, shop.ceco, shop.direccion].join(" "));
+        shop.displayName = cleanedStoreName(shop.nombre);
+        shop.searchText = normalize([shop.nombre, shop.displayName, shop.municipio, shop.codigo, shop.ceco, shop.direccion].join(" "));
+      });
+      const duplicateNameCounts = new Map();
+      shops.forEach(function (shop) {
+        const key = normalize(shop.municipio) + "|" + normalize(shop.displayName);
+        duplicateNameCounts.set(key, (duplicateNameCounts.get(key) || 0) + 1);
+      });
+      shops.forEach(function (shop) {
+        const key = normalize(shop.municipio) + "|" + normalize(shop.displayName);
+        if (duplicateNameCounts.get(key) > 1) shop.displayName = shop.nombre;
       });
 
       const map = L.map("map", { zoomControl: true, maxZoom: 19, scrollWheelZoom: true }).setView([3.5, -75], 7);
@@ -938,16 +976,31 @@ svg.leaflet-image-layer.leaflet-interactive path {
         labels.clearLayers();
         const zoom = map.getZoom();
         if (zoom >= 15) return;
-        municipalities.features.forEach(function (feature) {
-          if (zoom <= 7 && feature.properties.tiendas < 5) return;
+        const candidates = municipalities.features.filter(function (feature) {
+          return zoom > 7 || feature.properties.tiendas >= 5;
+        }).sort(function (a, b) {
+          return b.properties.tiendas - a.properties.tiendas ||
+            a.properties.municipio.localeCompare(b.properties.municipio, "es");
+        });
+        const placed = [];
+        candidates.forEach(function (feature) {
           const bounds = L.geoJSON(feature).getBounds();
+          const center = bounds.getCenter();
+          const width = Math.max(76, labelText(feature.properties).length * 6.3);
+          const point = map.latLngToContainerPoint(center);
+          const rect = { left: point.x - width / 2, right: point.x + width / 2, top: point.y - 9, bottom: point.y + 9 };
+          if (zoom <= 8 && placed.some(function (other) {
+            return rect.left < other.right + 4 && rect.right + 4 > other.left &&
+              rect.top < other.bottom + 4 && rect.bottom + 4 > other.top;
+          })) return;
+          placed.push(rect);
           const icon = L.divIcon({
             className: "municipality-label",
             html: escapeHtml(labelText(feature.properties)),
-            iconSize: [Math.max(76, labelText(feature.properties).length * 6.3), 18],
-            iconAnchor: [Math.max(76, labelText(feature.properties).length * 6.3) / 2, 9]
+            iconSize: [width, 18],
+            iconAnchor: [width / 2, 9]
           });
-          L.marker(bounds.getCenter(), { icon: icon, interactive: false, keyboard: false }).addTo(labels);
+          L.marker(center, { icon: icon, interactive: false, keyboard: false }).addTo(labels);
         });
       }
       function shopIcon(shop, selected) {
@@ -970,8 +1023,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
           const marker = L.marker([shop.lat, shop.lon], {
             icon: shopIcon(shop, selectedId === shop.id),
             keyboard: true,
-            title: shop.nombre,
-            alt: shop.nombre,
+            title: shop.displayName,
+            alt: shop.displayName,
             riseOnHover: true
           });
           marker.on("click", function () { selectShop(shop, true); });
@@ -1013,12 +1066,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
       }
       function renderDetail(shop) {
         const detail = document.getElementById("detail");
+        const title = document.getElementById("detail-title");
+        const content = document.getElementById("detail-content");
         if (!shop) {
-          detail.innerHTML = "<h2>Ficha de tienda</h2><p>Selecciona un marcador o una tienda de la lista para ver sus datos.</p>";
+          detail.hidden = true;
+          title.textContent = "Ficha de tienda";
+          content.innerHTML = "";
           return;
         }
+        detail.hidden = false;
+        title.textContent = shop.displayName;
         const mapsUrl = "https://www.google.com/maps?q=" + encodeURIComponent(shop.lat + "," + shop.lon);
-        detail.innerHTML = "<h2>" + escapeHtml(shop.nombre) + "</h2>" +
+        content.innerHTML =
           "<p><strong>Subgrupo:</strong> " + escapeHtml(shop.subgrupo) + "</p>" +
           "<p><strong>Código:</strong> " + escapeHtml(shop.codigo) + "</p>" +
           "<p><strong>CECO:</strong> " + escapeHtml(shop.ceco) + "</p>" +
@@ -1035,6 +1094,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
         }
         const row = document.querySelector('.store-row[data-id="' + shop.id + '"]');
         if (row) row.setAttribute("aria-current", "true");
+        if (window.matchMedia("(max-width: 899px)").matches) {
+          window.setTimeout(function () {
+            document.getElementById("detail").scrollIntoView({
+              behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+              block: "start"
+            });
+          }, 0);
+        }
       }
       function renderList(filtered) {
         const list = document.getElementById("stores");
@@ -1052,8 +1119,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
           button.className = "store-row";
           button.dataset.id = shop.id;
           button.setAttribute("aria-current", String(selectedId === shop.id));
-          button.setAttribute("aria-label", shop.nombre + ", " + shop.subgrupo + ", " + shop.municipio);
-          button.innerHTML = '<span class="row-title"><span class="shape ' + group.shape + '" style="background:' + group.color + ';color:' + group.color + '" aria-hidden="true"></span>' + escapeHtml(shop.nombre) + '</span><span class="row-meta">' + escapeHtml(shop.subgrupo) + " · " + escapeHtml(shop.municipio) + "</span>";
+          button.setAttribute("aria-label", shop.displayName + ", " + shop.subgrupo + ", " + shop.municipio);
+          button.innerHTML = '<span class="row-title"><span class="shape ' + group.shape + '" style="background:' + group.color + ';color:' + group.color + '" aria-hidden="true"></span>' + escapeHtml(shop.displayName) + '</span><span class="row-meta">' + escapeHtml(shop.subgrupo) + " · " + escapeHtml(shop.municipio) + "</span>";
           button.addEventListener("click", function () { selectShop(shop, true); });
           li.appendChild(button);
           list.appendChild(li);
@@ -1092,6 +1159,23 @@ svg.leaflet-image-layer.leaflet-interactive path {
         polygons.setStyle(municipalityStyle);
         updateLabels();
       });
+      document.getElementById("detail-close").addEventListener("click", function () {
+        selectedId = null;
+        render();
+        renderDetail(null);
+        document.getElementById("search").focus();
+      });
+      let resizeTimer;
+      function handleMapResize() {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(function () {
+          map.invalidateSize({ pan: false });
+          if (selectedId === null) fitAllStores();
+          updateLabels();
+        }, 150);
+      }
+      window.addEventListener("resize", handleMapResize);
+      window.addEventListener("orientationchange", handleMapResize);
       const parsedStores = shops.map(function (shop) {
         shop.lat = Number(shop.lat);
         shop.lon = Number(shop.lon);
