@@ -751,10 +751,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
     .detail p { margin: 4px 0; font-size: .79rem; overflow-wrap: anywhere; }
     .detail a { display: inline-block; margin-top: 7px; font-size: .82rem; font-weight: 650; }
     .store-icon { background: transparent; border: 0; }
-    .store-marker { width: 14px; height: 14px; box-sizing: border-box; border: 2px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.65); }
+    .store-marker { width: 15px; height: 15px; box-sizing: border-box; border: 2px solid #fff; background: #DE1535; box-shadow: 0 0 0 1px var(--group-color), 0 1px 5px rgba(0,0,0,.65); }
     .store-marker.circle { border-radius: 50%; }
     .store-marker.square { border-radius: 2px; }
     .store-marker.selected { width: 19px; height: 19px; border-width: 3px; box-shadow: 0 0 0 3px #DE1535, 0 1px 7px rgba(0,0,0,.65); }
+    .legend .marker-legend { background: #DE1535 !important; border: 2px solid var(--group-color); box-shadow: 0 0 0 1px #fff; }
+    .legend-note { margin: 0 0 8px; color: var(--muted); font-size: .72rem; }
     .municipality-label { color: #202124; font-size: 11px; font-weight: 700; white-space: nowrap; text-align: center; text-shadow: -1px -1px 1px #fff, 1px -1px 1px #fff, -1px 1px 1px #fff, 1px 1px 1px #fff, 0 0 4px #fff; }
     .leaflet-div-icon.municipality-label { background: transparent; border: 0; }
     @media (max-width: 760px) {
@@ -791,6 +793,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       </section>
       <section class="legend" aria-label="Leyenda del mapa">
         <h2>Leyenda</h2>
+        <p class="legend-note">Punto rojo; contorno y forma identifican el subgrupo.</p>
         <div id="legend-items" class="legend-items"></div>
       </section>
       <section class="store-list" aria-label="Lista de tiendas">
@@ -950,7 +953,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         const shapeClass = group.shape === "circle" ? "circle" : "square";
         return L.divIcon({
           className: "store-icon",
-          html: '<span class="store-marker ' + shapeClass + (selected ? " selected" : "") + '" style="background-color:' + group.color + '"></span>',
+          html: '<span class="store-marker ' + shapeClass + (selected ? " selected" : "") + '" style="--group-color:' + group.color + '"></span>',
           iconSize: selected ? [21, 21] : [16, 16],
           iconAnchor: selected ? [10, 10] : [8, 8]
         });
@@ -995,7 +998,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
           container.appendChild(button);
           const item = document.createElement("div");
           item.className = "legend-item";
-          item.innerHTML = '<span class="shape ' + group.shape + '" style="background:' + group.color + ';color:' + group.color + '" aria-hidden="true"></span><span>' + group.id + "</span>";
+          item.innerHTML = '<span class="shape marker-legend ' + group.shape + '" style="--group-color:' + group.color + ';color:' + group.color + '" aria-hidden="true"></span><span>' + group.id + "</span>";
           legend.appendChild(item);
         });
         const shared = document.createElement("div");
