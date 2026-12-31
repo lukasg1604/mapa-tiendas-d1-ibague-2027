@@ -861,21 +861,57 @@ svg.leaflet-image-layer.leaflet-interactive path {
       }
       function titleCaseStoreName(name) {
         const accents = {
-          agustin: "Agustín", ancon: "Ancón", belen: "Belén", caguan: "Caguán",
-          garzon: "Garzón", ibague: "Ibagué", paujil: "Paujíl", samana: "Samaná",
+          agustin: "Agustín", ambala: "Ambalá", ancon: "Ancón", apicala: "Apicalá",
+          asis: "Asís", belen: "Belén", caguan: "Caguán", garzon: "Garzón",
+          ibague: "Ibagué", jordan: "Jordán", lerida: "Lérida", libano: "Líbano",
+          paujil: "Paujíl", purificacion: "Purificación", samana: "Samaná",
           simon: "Simón", timana: "Timaná", villagarzon: "Villagarzón"
         };
+        const lowercaseParticles = new Set(["de", "del", "la", "las", "los", "el", "y"]);
+        const romanNumerals = new Set(["ii", "iii", "iv", "vi"]);
         return name.toLocaleLowerCase("es").replace(/(^|[\s-])([^\s-]+)/g, function (_, separator, word) {
           if (/\d/.test(word)) return separator + word.toLocaleUpperCase("es");
           const normalized = normalize(word);
+          if (romanNumerals.has(normalized)) return separator + normalized.toLocaleUpperCase("es");
+          if (separator && lowercaseParticles.has(normalized)) return separator + word;
           const accented = accents[normalized];
           return separator + (accented || word.charAt(0).toLocaleUpperCase("es") + word.slice(1));
         });
       }
+      const visibleNameOverrides = new Map([
+        ["Pto Salgar", "Puerto Salgar"],
+        ["Carmen D Apicala", "Carmen de Apicalá"],
+        ["San Vicen Caguán", "San Vicente del Caguán"],
+        ["Mocoa Pablo Vi", "Mocoa Pablo VI"],
+        ["Versalles /colonos", "Versalles / Colonos"],
+        ["Agua De Dios", "Agua de Dios"],
+        ["Prado Tolima", "Prado"],
+        ["Orito Putumayo", "Orito"],
+        ["Hormiga Putumayo", "La Hormiga"],
+        ["San Miguel Putumayo", "San Miguel"],
+        ["Villagarzón Putumayo", "Villagarzón"],
+        ["Lerida Centro", "Lérida Centro"],
+        ["Libano", "Líbano"],
+        ["Libano Fundadores", "Líbano Fundadores"],
+        ["Puerto Asis Aeropuerto", "Puerto Asís Aeropuerto"],
+        ["Puerto Asis Centro", "Puerto Asís Centro"],
+        ["Puerto Asis Kennedy", "Puerto Asís Kennedy"],
+        ["Chaira Centro", "Chairá Centro"],
+        ["Campo Alegre", "Campoalegre"],
+        ["Doncello", "El Doncello"],
+        ["El Paujíl", "El Paujil"],
+        ["Neiva Pta Del Sol", "Neiva Puerta del Sol"],
+        ["Ibagué Cl 60 Ambala", "Ibagué Calle 60 Ambalá"],
+        ["Ibagué Ambala Alta", "Ibagué Ambalá Alta"],
+        ["Ibagué Jordan Cr 5", "Ibagué Jordán Carrera 5"],
+        ["Ibagué Cra 5", "Ibagué Carrera 5"],
+        ["Girardot Cra 10", "Girardot Carrera 10"]
+      ].map(function (entry) { return [normalize(entry[0]), entry[1]]; }));
       function cleanedStoreName(name) {
         let cleaned = String(name).replace(/^\s*D1\s+/i, "");
         cleaned = cleaned.replace(/^\s*(?:TOLIMA|TOL|HUILA|CAQ|CALD)\s+/i, "").trim();
-        return cleaned ? titleCaseStoreName(cleaned) : name;
+        const candidate = titleCaseStoreName(cleaned || name);
+        return visibleNameOverrides.get(normalize(candidate)) || candidate;
       }
       function groupForShop(shop) { return byGroup.get(shop.subgrupo); }
       function visibleShops() {
@@ -895,7 +931,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       });
       shops.forEach(function (shop) {
         const key = normalize(shop.municipio) + "|" + normalize(shop.displayName);
-        if (duplicateNameCounts.get(key) > 1) shop.displayName = shop.nombre;
+        if (duplicateNameCounts.get(key) > 1) shop.displayName = titleCaseStoreName(shop.nombre);
       });
 
       const map = L.map("map", { zoomControl: true, maxZoom: 19, scrollWheelZoom: true }).setView([3.5, -75], 7);
